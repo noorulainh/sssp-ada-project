@@ -1,0 +1,10 @@
+dataset,algorithm,nodes,edges,graph_type,runtime_sec,memory_mb,heap_insertions,heap_extract_min,heap_decrease_key,structure_insertions,structure_pulls,structure_batch_prepends
+Karate Club,Algorithm 1 - FindPivots,34,156,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000057,0.042969,0,0,0,0,0,0
+Karate Club,Algorithm 2 - BaseCase,34,156,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000055,0.003906,18,2,0,0,0,0
+Karate Club,Algorithm 3 - BMSSP,34,156,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.001767,0.052086,51,35,0,60,46,46
+Davis Southern Women,Algorithm 1 - FindPivots,32,178,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000022,0.007812,0,0,0,0,0,0
+Davis Southern Women,Algorithm 2 - BaseCase,32,178,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000029,0.003120,11,2,0,0,0,0
+Davis Southern Women,Algorithm 3 - BMSSP,32,178,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.001561,0.042709,42,33,0,65,42,42
+Les Miserables,Algorithm 1 - FindPivots,77,508,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000017,0.004318,0,0,0,0,0,0
+Les Miserables,Algorithm 2 - BaseCase,77,508,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.000026,0.004433,11,2,0,0,0,0
+Les Miserables,Algorithm 3 - BMSSP,77,508,"directed, weighted (real-world graph with deterministic tie-breaking perturbation)",0.003653,0.156250,131,80,0,112,89,89

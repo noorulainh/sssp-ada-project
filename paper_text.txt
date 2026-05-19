@@ -1,0 +1,1167 @@
+===== PAGE 1 =====
+Breaking the Sorting Barrier for Directed Single-Source Shortest
+Paths
+Ran Duan
+Tsinghua University
+Beijing, China
+duanran@mail.tsinghua.edu.cn
+Jiayi Mao
+Tsinghua University
+Beijing, China
+mjy22@mails.tsinghua.edu.cn
+Xiao Mao
+Stanford University
+Stanford, USA
+matthew99a@gmail.com
+Xinkai Shu
+Max Planck Institute for Informatics
+Saarbrücken, Germany
+xshu@mpi-inf.mpg.de
+Longhui Yin
+Tsinghua University
+Beijing, China
+ylh21@mails.tsinghua.edu.cn
+Abstract
+We give a deterministic 𝑂 (𝑚 log2/3 𝑛)-time algorithm for single-
+source shortest paths (SSSP) on directed graphs with real non-
+negative edge weights in the comparison-addition model. This is
+the first result to break the 𝑂 (𝑚 + 𝑛 log 𝑛) time bound of Dijkstra’s
+algorithm on sparse graphs, showing that Dijkstra’s algorithm is
+not optimal for SSSP.
+CCS Concepts
+• Theory of computation → Shortest paths; Data structures
+design and analysis.
+Keywords
+Shortest paths, graph algorithms
+ACM Reference Format:
+Ran Duan, Jiayi Mao, Xiao Mao, Xinkai Shu, and Longhui Yin. 2025. Breaking
+the Sorting Barrier for Directed Single-Source Shortest Paths. InProceedings
+of the 57th Annual ACM Symposium on Theory of Computing (STOC ’25),
+June 23–27, 2025, Prague, Czechia. ACM, New York, NY, USA, 9 pages. https:
+//doi.org/10.1145/3717823.3718179
+1 Introduction
+In an 𝑚-edge 𝑛-vertex directed graph 𝐺 = (𝑉 , 𝐸) with a non-
+negative weight function 𝑤 : 𝐸 → R≥0, single-source shortest path
+(SSSP) considers the lengths of the shortest paths from a source
+vertex 𝑠 to all 𝑣 ∈ 𝑉 . Designing faster algorithms for SSSP is one
+of the most fundamental problems in graph theory, with exciting
+improvements since the 50s.
+The textbook Dijkstra’s algorithm [7], combined with advanced
+data structures such as the Fibonacci heap [13] or the relaxed heap
+[8], solves SSSP in 𝑂 (𝑚 + 𝑛 log 𝑛) time. It works in the comparison-
+addition model, natural for real-number inputs, where only com-
+parison and addition operations on edge weights are allowed, and
+each operation consumes unit time. For undirected graphs, Pet-
+tie and Ramachandran [22] proposed a hierarchy-based algorithm
+which runs in 𝑂 (𝑚𝛼 (𝑚, 𝑛) + min{𝑛 log 𝑛, 𝑛 log log𝑟 }) time in the
+This work is licensed under a Creative Commons Attribution 4.0 International License.
+STOC ’25, Prague, Czechia
+© 2025 Copyright held by the owner/author(s).
+ACM ISBN 979-8-4007-1510-5/25/06
+https://doi.org/10.1145/3717823.3718179
+comparison-addition model, where 𝛼 is the inverse-Ackermann
+function and 𝑟 bounds the ratio between any two edge weights.
+Dijkstra’s algorithm also produces an ordering of vertices by
+distances from the source as a byproduct. A recent contribution
+by Haeupler, Hladík, Rozhoň, Tarjan and Tětek [18] showed that
+Dijkstra’s algorithm is optimal if we require the algorithm to out-
+put the order of vertices by distances. If only the distances and
+not the ordering are required, a recent result by Duan, Mao, Shu
+and Yin [10] provided an 𝑂 (𝑚
+√︁
+log 𝑛 log log𝑛)-time randomized
+SSSP algorithm for undirected graphs, better than 𝑂 (𝑛 log 𝑛) in
+sparse graphs. However it remains to break such a sorting barrier
+in directed graphs.
+1.1 Our Results
+In this paper, we present the first SSSP algorithm for directed
+real-weighted graphs that breaks the sorting bottleneck on sparse
+graphs.
+Theorem 1.1. There exists a deterministic algorithm that takes
+𝑂 (𝑚 log2/3 (𝑛)) time to solve the single-source shortest path problem
+on directed graphs with real non-negative edge weights.
+Note that the algorithm in [10] is randomized, thus our result is
+also the first deterministic algorithm to break such 𝑂 (𝑚 + 𝑛 log 𝑛)
+time bound even in undirected graphs.
+Technical Overview. Broadly speaking, there are two traditional
+algorithms for solving the single-source shortest path problem:
+• Dijkstra’s algorithm [7]: via a priority queue, it each time
+extracts a vertex 𝑢 with the minimum distance from the
+source, and from 𝑢 relaxes its outgoing edges. It typically
+sorts vertices by their distances from the source, resulting
+in a time complexity of at least Θ(𝑛 log 𝑛).
+• Bellman-Ford algorithm [ 1]: based on dynamic program-
+ming, it relaxes all edges for several steps. For finding short-
+est paths with at most 𝑘 edges, the Bellman-Ford algorithm
+can achieve this in 𝑂 (𝑚𝑘) time without requiring sorting.
+Our approach merges these two methods through a recursive par-
+titioning technique, similar to those used in bottleneck path algo-
+rithms as described in [5, 9, 16].
+At any point during the execution of the Dijkstra’s algorithm,
+the priority queue (heap) maintains a “frontier”𝑆 of vertices such
+that if a vertex 𝑢 is “incomplete” — if the current distance estimate
+36
+
+===== PAGE 2 =====
+STOC ’25, June 23–27, 2025, Prague, Czechia Ran Duan, Jiayi Mao, Xiao Mao, Xinkai Shu, and Longhui Yin
+ˆ𝑑 [𝑢] is still greater than the true distance 𝑑 (𝑢) — the shortest 𝑠-𝑢
+path must visit some complete vertex𝑣 ∈ 𝑆. In this case, we say𝑢 is
+“dependent” on𝑣 ∈ 𝑆. (However, vertices in𝑆 are not guaranteed to
+be all complete.) The Dijkstra’s algorithm simply picks the vertex
+in 𝑆 closest to source, which must be complete, and then relaxes all
+edges from that vertex.
+The running time bottleneck comes from the fact that sometimes
+the frontier may contain Θ(𝑛) vertices. Since we constantly need to
+pick the vertex closest to source, we essentially need to maintain a
+total order between a large number of vertices, and are thus unable
+to break the Ω(𝑛 log 𝑛) sorting barrier. Our most essential idea is a
+way to reduce the size of the frontier. Suppose we want to compute
+all distances that are less than some upper bound 𝐵. Let ˜𝑈 be the
+set of vertices 𝑢 with 𝑑 (𝑢) < 𝐵 and the shortest 𝑠-𝑢 path visits
+a vertex in 𝑆. It is possible to limit the size of our frontier |𝑆 | to
+| ˜𝑈 |/logΩ (1) (𝑛), or 1/logΩ (1) (𝑛) of the vertices of interest. Given a
+parameter 𝑘 = logΩ (1) (𝑛), there are two possible cases:
+• If | ˜𝑈 | > 𝑘 |𝑆 |, then our frontier already has size | ˜𝑈 |/𝑘;
+• Otherwise, suppose | ˜𝑈 | ≤ 𝑘 |𝑆 |. By running Bellman-Ford
+step 𝑘 times from vertices in 𝑆, every vertex 𝑢 ∈ ˜𝑈 whose
+shortest 𝑠-𝑢 path containing < 𝑘 vertices in ˜𝑈 is complete.
+Otherwise the vertex 𝑣 ∈ 𝑆 which 𝑢 is dependent on must
+have a shortest path tree rooted at it with ≥ 𝑘 vertices in ˜𝑈 ,
+so we can shrink the frontier 𝑆 to the set of “pivots”, each of
+which has a shortest path tree of size ≥ 𝑘, and the number
+of such pivots is bounded by | ˜𝑈 |/𝑘.
+Our algorithm is based on the idea above, but instead of using
+a Dijkstra-like method where the frontier is dynamic and thus
+intractable, we use a divide-and-conquer procedure that consists
+of log 𝑛/𝑡 levels, each containing a set of frontier vertices and an
+upper bound 𝐵, such that a naive implementation would still spend
+Θ(𝑡) time per frontier vertex and the running time would remain
+Θ(log 𝑛) per vertex. We can however apply the aforementioned
+frontier reduction on each level so that the Θ(𝑡) work only applies
+to the pivots, about 1/logΩ (1) (𝑛) of the frontier vertices. Thus the
+running time per vertex gets reduced to log 𝑛/logΩ (1) (𝑛), which is
+a significant speedup.
+1.2 Related Works
+For the SSSP problem, if we allow the algorithm to run in the
+word RAM model with integer edge weights, a sequence of im-
+provements beyond𝑂 (𝑛 log 𝑛) [14, 15, 19, 23, 24, 26, 27] culminated
+in Thorup’s linear-time algorithm for undirected graphs [25] and
+𝑂 (𝑚 +𝑛 log log min{𝑛, 𝐶}) time for directed graphs [28], where 𝐶 is
+the maximum edge weight. For graphs with negative weights, recent
+breakthrough results include near-linear time 𝑂 (𝑚1+𝑜 (1) log 𝐶) al-
+gorithms for SSSP with negative integer weights [ 2, 4, 6], and
+strongly subcubic time algorithm for negative real weights [11, 20].
+Based on the lower bound of Ω(𝑛 log 𝑛) for comparison-based
+sorting algorithms, it was generally believed that such sorting bar-
+rier exists for SSSP and many similar problems. Researchers have
+broken such a sorting barrier for many graph problems. For exam-
+ple, Yao [30] gave a minimum spanning tree (MST) algorithm with
+running time 𝑂 (𝑚 log log𝑛), which is further improved to random-
+ized linear time [21]. Gabow and Tarjan [16] solves 𝑠-𝑡 bottleneck
+path problem in 𝑂 (𝑚 log∗ 𝑛)-time, later improved to randomized
+𝑂 (𝑚𝛽 (𝑚, 𝑛)) time [5], where 𝛽 (𝑚, 𝑛) = min{𝑘 ≥ 1 : log(𝑘 ) 𝑛 ≤ 𝑚
+𝑛 }.
+For the single-source all-destination bottleneck path problem, there
+is a randomized 𝑂 (𝑚
+√︁
+log 𝑛)-time algorithm by Duan, Lyu, Wu
+and Xie [ 9]. For the single-source nondecreasing path problem,
+Virginia V.Williams [29] proposed an algorithm with a time bound
+of 𝑂 (𝑚 log log𝑛).
+2 Preliminaries
+We consider a directed graph 𝐺 = (𝑉 , 𝐸) with a non-negative
+weight function 𝑤 : 𝐸 → R≥0, also denoted by 𝑤𝑢𝑣 for each edge
+(𝑢, 𝑣) ∈ 𝐸. Let 𝑛 = |𝑉 |, 𝑚 = |𝐸| be the number of vertices and
+edges in the graph. In the single-source shortest path problem, we
+assume there is a source vertex in the graph denoted by 𝑠. The goal
+of our algorithm is to find the length of shortest path from 𝑠 to
+every vertex 𝑣 ∈ 𝑉 , denoted by 𝑑 (𝑣). Without loss of generality, we
+assume that every vertex in 𝐺 is reachable from 𝑠, so 𝑚 ≥ 𝑛 − 1.
+Constant-Degree Graph. In this paper we assume that the algo-
+rithm works on a graph with constant in-degrees and out-degrees.
+For any given graph 𝐺 we may construct 𝐺 ′ by a classical transfor-
+mation (similar to [12]) to accomplish this:
+• Substitute each vertex 𝑣 with a cycle of vertices strongly
+connected with zero-weight edges. For every incoming or
+outgoing neighbor 𝑤 of 𝑣, there is a vertex 𝑥𝑣𝑤 on this cycle.
+• For every edge (𝑢, 𝑣) in 𝐺, add a directed edge from vertex
+𝑥𝑢𝑣 to 𝑥𝑣𝑢 with weight 𝑤𝑢𝑣 .
+It’s clear that the shortest path is preserved by the transformation.
+Each vertex in 𝐺 ′ has in-degree and out-degree at most 2, while 𝐺 ′
+being a graph with 𝑂 (𝑚) vertices and 𝑂 (𝑚) edges.
+Comparison-Addition Model. Our algorithm works under the
+comparison-addition model, where all edge weights are subject
+to only comparison and addition operations. In this model, each
+addition and comparison takes unit time, and no other computations
+on edge weights are allowed.
+Labels Used in the Algorithm. For a vertex 𝑣 ∈ 𝑉 , denote 𝑑 (𝑢)
+as the length of shortest path from 𝑠 to 𝑢 in the graph. Similar to
+the Dijkstra’s algorithm, our algorithm maintains a global variable
+ˆ𝑑 [𝑢] as a sound estimation of 𝑑 (𝑢) (that is, ˆ𝑑 [𝑢] ≥ 𝑑 (𝑢)). Initially
+ˆ𝑑 [𝑠] = 0 and ˆ𝑑 [𝑣] = ∞ for any other 𝑣 ∈ 𝑉 . Throughout the
+algorithm we only update ˆ𝑑 [𝑣] in a non-increasing manner by
+relaxing an edge (𝑢, 𝑣) ∈ 𝐸, that is, assign ˆ𝑑 [𝑣] ← ˆ𝑑 [𝑢] + 𝑤𝑢𝑣
+when ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 is no greater than the old value of ˆ𝑑 [𝑣]. Therefore
+each possible value of ˆ𝑑 [𝑣] corresponds to a path from 𝑠 to 𝑣. If
+ˆ𝑑 [𝑥] = 𝑑 (𝑥), we say𝑥 is complete; otherwise, we say𝑥 is incomplete.
+If all vertices in a set 𝑆 are complete, we say 𝑆 is complete. Note
+that completeness is sensitive to the progress of the algorithm. The
+algorithm also maintains a shortest path tree according to current
+ˆ𝑑 [·] by recording the predecessor Pred[𝑣] of each vertex 𝑣. When
+relaxing an edge (𝑢, 𝑣), we set Pred[𝑣] ← 𝑢.
+Total order of Paths. Like in many papers on shortest path algo-
+rithms, we make the following assumption for an easier presenta-
+tion of our algorithm:
+Assumption 2.1. All paths started from 𝑠 have different lengths.
+37
+
+===== PAGE 3 =====
+Breaking the Sorting Barrier for Directed Single-Source Shortest Paths STOC ’25, June 23–27, 2025, Prague, Czechia
+This assumption is required for two purposes:
+(1) To ensure that Pred[𝑣] for all vertices 𝑣 ∈ 𝑉 keep a tree
+structure throughout the algorithm;
+(2) To provide a relative order of vertices with the same value
+of ˆ𝑑 [].
+Next, we show that this assumption does not lose generality since
+we can provide a total order for all paths. We treat each path
+of length 𝑙 that traverses 𝛼 vertices 𝑣1 = 𝑠, 𝑣2, ..., 𝑣𝛼 as a tuple
+⟨𝑙, 𝛼, 𝑣𝛼, 𝑣𝛼 −1, ..., 𝑣1⟩ (note that the sequence of vertices is reversed
+in the tuple). We sort all paths in the lexicographical order of the
+tuple in principle. That is, first compare the length 𝑙. When we
+have a tie, compare 𝛼. If there is still a tie, compare the sequence of
+vertices from 𝑣𝛼 to 𝑣1. Comparison between the tuples can be done
+in only 𝑂 (1) time with extra information of Pred[] and 𝛼 stored
+for each ˆ𝑑 [𝑣]:
+Relaxing an edge (𝑢, 𝑣): If 𝑢 ≠ Pred[𝑣], even if there is a tie
+in 𝑙 and 𝛼, it suffices to compare between𝑢 and Pred[𝑣], and
+if 𝑢 = Pred[𝑣], then ˆ𝑑 [𝑢] is updated previously and ˆ𝑑 [𝑣]
+needs to get updated;
+Comparing two different ˆ𝑑 [𝑢] and ˆ𝑑 [𝑣] for 𝑢 ≠ 𝑣: Even if
+there is a tie in 𝑙 and 𝛼, it suffices to compare the endpoints
+𝑢 and 𝑣 only.
+Therefore, in the following sections, we may assume that each path
+started from 𝑠 has a unique length.
+3 The Main Result
+3.1 The Algorithm
+Recall that we work on SSSP from source 𝑠 in constant-degree
+graphs with 𝑚 = 𝑂 (𝑛). Let 𝑘 := ⌊log1/3 (𝑛)⌋ and 𝑡 := ⌊log2/3 (𝑛)⌋ be
+two parameters in our algorithm. Our main idea is based on divide-
+and-conquer on vertex sets. We hope to partition a vertex set𝑈 into
+2𝑡 pieces 𝑈 = 𝑈1 ∪ 𝑈2 · · · ∪𝑈2𝑡 of similar sizes, where vertices in
+earlier pieces have smaller distances, and then recursively partition
+each 𝑈𝑖. In this way, the size of the sub-problem shrinks to a single
+vertex after roughly (log 𝑛)/𝑡 recursion levels. To construct our
+structure dynamically, each time we would try to compute the
+distances to a set of closest vertices (without necessarily recovering
+a complete ordering between their true distances), and report a
+boundary indicating how much progress we actually make.
+Suppose at some stage of the algorithm, for every 𝑢 with 𝑑 (𝑢) <
+𝑏, 𝑢 is complete and we have relaxed all the edges from 𝑢. We
+want to find the true distances to vertices 𝑣 with 𝑑 (𝑣) ≥ 𝑏. To
+avoid the Θ(log 𝑛) time per vertex in a priority queue, consider the
+“frontier”𝑆 containing all current vertices 𝑣 with 𝑏 ≤ ˆ𝑑 [𝑣] < 𝐵
+for some bound 𝐵 (without sorting them). We can see that the
+shortest path to every incomplete vertex 𝑣 ′ with 𝑏 ≤ 𝑑 (𝑣 ′) < 𝐵
+must visit some complete vertex in 𝑆. Thus to compute the true
+distance to every 𝑣 ′ with 𝑏 ≤ 𝑑 (𝑣 ′) < 𝐵, it suffices to find the
+shortest paths from vertices in 𝑆 and bounded by 𝐵. We call this
+subproblem bounded multi-source shortest path (BMSSP) and design
+an efficient algorithm to solve it. The following lemma summarizes
+what our BMSSP algorithm achieves.
+Lemma 3.1 (Bounded Multi-Source Shortest Path). We are
+given an integer level 𝑙 ∈ [ 0, ⌈log(𝑛)/𝑡⌉] , a set of vertices 𝑆 of size
+≤ 2𝑙𝑡 , and an upper bound 𝐵 > max𝑥 ∈𝑆 ˆ𝑑 [𝑥]. Suppose that for every
+incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵, the shortest path to 𝑣 visits some
+complete vertex 𝑢 ∈ 𝑆.
+Then we have a sub-routine BMSSP(𝑙, 𝐵, 𝑆) (Algorithm 3) in 𝑂 ((𝑘𝑙
++𝑡𝑙 /𝑘 + 𝑡)|𝑈 |) time that outputs a new boundary 𝐵′ ≤ 𝐵 and a vertex
+set 𝑈 that contains every vertex 𝑣 with 𝑑 (𝑣) < 𝐵′ and the shortest
+path to 𝑣 visits some vertex of 𝑆. At the end of the sub-routine, 𝑈 is
+complete. Moreover, one of the following is true:
+Successful execution 𝐵′ = 𝐵.
+Partial execution due to large workload 𝐵′ < 𝐵, and |𝑈 | =
+Θ
+
+𝑘2𝑙𝑡
+
+.
+On the top level of divide and conquer, the main algorithm calls
+BMSSP with parameters 𝑙 = ⌈(log 𝑛)/𝑡⌉, 𝑆 = {𝑠}, 𝐵 = ∞. Because
+|𝑈 | ≤ | 𝑉 | = 𝑜 (𝑘𝑛), it must be a successful execution, and the
+shortest paths to all vertices are found. With chosen 𝑘 and 𝑡, the
+total running time is 𝑂 (𝑚 log2/3 𝑛).
+BMSSP procedure on level 𝑙 works by recursion, it first tries
+to “shrink”𝑆 to size |𝑈 |/𝑘 by a simple Bellman-Ford-like method
+(Lemma 3.2), then it makes several recursive calls on level (𝑙 − 1)
+until the bound reaches 𝐵 or the size of 𝑈 reaches Θ
+
+𝑘2𝑙𝑡
+
+. We
+always make sure that a recursive call solves a problem that is
+smaller by a factor of roughly 1/2𝑡 , so the number of levels of the
+recursion is bounded by 𝑂 (( log 𝑛)/𝑡). The main ideas are:
+• Every time we only select about 2(𝑙 −1)𝑡 vertices for our
+next recursive call, so we use a partial sorting heap-like data
+structure as described in Lemma 3.3 to improve the running
+time.
+• If we used all of𝑆 in the recursive calls, then after all remain-
+ing levels 𝑆 could be fully sorted and nothing is improved.
+Thus FindPivots (Algorithm 1) procedure is crucial here, as
+it shows that only at most |𝑈 |/𝑘 vertices of 𝑆 are useful in
+the recursive calls.
+• Partial executions may be more complicated to analyze, so
+we introduce some techniques likeBatchPrependoperation
+in Lemma 3.3.
+Finding Pivots. Recall that in the current stage, every 𝑢 such that
+𝑑 (𝑢) < 𝑏 is complete, and we have relaxed all the edges from such
+𝑢’s, and the set𝑆 includes every vertex 𝑣 with current 𝑏 ≤ ˆ𝑑 [𝑣] < 𝐵.
+Thus, the shortest path of every incomplete vertex 𝑣 such that
+𝑑 (𝑣) < 𝐵 visits some complete vertex in 𝑆. (This is because the first
+vertex 𝑤 in the shortest path to 𝑣 with 𝑑 (𝑤 ) ≥ 𝑏 is complete and
+included in 𝑆.)
+The idea of finding pivots is as follows: we perform relaxation
+for 𝑘 steps (with a bound 𝐵). After this, if the shortest 𝑠-𝑣 path
+with 𝑏 ≤ 𝑑 (𝑣) < 𝐵 goes through at most 𝑘 vertices 𝑤 with 𝑏 ≤
+𝑑 (𝑤 ) < 𝐵, then 𝑣 is already complete. Observe that the number of
+large shortest path trees from𝑆, consisting of at least𝑘 vertices and
+rooted at vertices in 𝑆, is at most | ˜𝑈 |/𝑘 here, where ˜𝑈 is the set of
+all vertices 𝑣 such that 𝑑 (𝑣) < 𝐵 and the shortest path of 𝑣 visits
+some complete vertex in 𝑆. So only the roots of such shortest-path
+trees are needed to be considered in the recursive calls, and they
+are called “pivots”.
+Lemma 3.2 (Finding Pivots). Suppose we are given a bound 𝐵
+and a set of vertices 𝑆. Suppose that for every incomplete vertex 𝑣
+38
+
+===== PAGE 4 =====
+STOC ’25, June 23–27, 2025, Prague, Czechia Ran Duan, Jiayi Mao, Xiao Mao, Xinkai Shu, and Longhui Yin
+such that 𝑑 (𝑣) < 𝐵, the shortest path to 𝑣 visits some complete vertex
+𝑢 ∈ 𝑆.
+Denote by ˜𝑈 the set that contains every vertex 𝑣 such that 𝑑 (𝑣) < 𝐵
+and the shortest path to 𝑣 passes through some vertex in 𝑆. The sub-
+routine FindPivots(𝐵, 𝑆) (Algorithm 1) finds a set 𝑊 ⊆ ˜𝑈 of size
+𝑂 (𝑘 |𝑆 |) and a set of pivots 𝑃 ⊆ 𝑆 of size at most |𝑊 |/𝑘 such that for
+every vertex 𝑥 ∈ ˜𝑈 , at least one of the following two conditions holds:
+• At the end of the sub-routine, 𝑥 ∈ 𝑊 and 𝑥 is complete;
+• The shortest path to 𝑥 visits some complete vertex 𝑦 ∈ 𝑃.
+Moreover, the sub-routine runs in 𝑂 (𝑘 |𝑊 |) = 𝑂 (min{𝑘2|𝑆 |, 𝑘| ˜𝑈 |})
+time.
+Algorithm 1 Finding Pivots
+1: function FindPivots(𝐵, 𝑆)
+•requirement: for every incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵,
+the shortest path to 𝑣 visits some complete vertex in 𝑆
+•returns: sets 𝑃,𝑊 satisfying the conditions in Lemma 3.2
+2: 𝑊 ← 𝑆
+3: 𝑊0 ← 𝑆
+4: for 𝑖 ← 1 to 𝑘 do ⊲ Relax for 𝑘 steps
+5: 𝑊𝑖 ← ∅
+6: for all edges (𝑢, 𝑣) with 𝑢 ∈ 𝑊𝑖 −1 do
+7: if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣] then
+8: ˆ𝑑 [𝑣] ← ˆ𝑑 [𝑢] + 𝑤𝑢𝑣
+9: if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 < 𝐵 then
+10: 𝑊𝑖 ← 𝑊𝑖 ∪ {𝑣 }
+11: 𝑊 ← 𝑊 ∪ 𝑊𝑖
+12: if |𝑊 | > 𝑘 |𝑆 | then
+13: 𝑃 ← 𝑆
+14: return 𝑃,𝑊
+15: 𝐹 ← {( 𝑢, 𝑣) ∈ 𝐸 : 𝑢, 𝑣 ∈ 𝑊 , ˆ𝑑 [𝑣] = ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 } ⊲ 𝐹 is a
+directed forest under Assumption 2.1
+16: 𝑃 ← {𝑢 ∈ 𝑆 : 𝑢 is a root of a tree with ≥ 𝑘 vertices in 𝐹 }
+17: return 𝑃,𝑊
+Proof. Note that all vertices visited by Algorithm 1 are in˜𝑈 , and
+those in 𝑊 are not guaranteed to be complete after the procedure.
+Also note that every vertex in ˜𝑈 must visit some vertex in 𝑆 which
+was complete before Algorithm 1, since any incomplete vertex 𝑣 at
+that time with 𝑑 (𝑣) < 𝐵 must visit some complete vertex in 𝑆.
+If the algorithm returns due to |𝑊 | > 𝑘 |𝑆 |, we still have |𝑊 | =
+𝑂 (𝑘 |𝑆 |) since the out-degrees of vertices are constant. For every
+incomplete vertex 𝑣 such that 𝑑 (𝑣) < 𝐵, we know that the shortest
+path to 𝑣 visits some complete vertex 𝑢 ∈ 𝑆. Since 𝑃 = 𝑆, we must
+also have 𝑢 ∈ 𝑃 and conditions in the lemma are thus satisfied.
+If |𝑊 | ≤ 𝑘 |𝑆 |, 𝑃 is derived from 𝐹. For any vertex𝑥 ∈ ˜𝑈 , consider
+the first vertex 𝑦 ∈ 𝑆 on the shortest path to 𝑥 which was complete
+before Algorithm 1, then 𝑦 must be a root of a tree in 𝐹. If there are
+no more than 𝑘 − 1 edges from 𝑦 to 𝑥 on the path, 𝑥 is complete
+and added to 𝑊 after 𝑘 relaxations. Otherwise, the tree rooted at 𝑦
+contains at least 𝑘 vertices, therefore 𝑦 is added to 𝑃. Additionally,
+|𝑃 | ≤ | 𝑊 |/𝑘 ≤ | ˜𝑈 |/𝑘 since each vertex in𝑃 covers a unique subtree
+of size at least 𝑘 in 𝐹.
+To evaluate the time complexity, note that the size of 𝑊 is
+𝑂 (min{𝑘 |𝑆 |, | ˜𝑈 |}) , so each iteration takes 𝑂 (min{𝑘 |𝑆 |, | ˜𝑈 |}) time.
+Computing 𝑃 after the for-loop runs in 𝑂 (|𝑊 |) time for final 𝑊 .
+Therefore, FindPivots finishes in 𝑂 (min{𝑘2|𝑆 |, 𝑘| ˜𝑈 |}) time. □
+We also use the following data structure to help adaptively par-
+tition a problem into sub-problems, specified in Lemma 3.3:
+Lemma 3.3. Given at most 𝑁 key/value pairs to be inserted, an
+integer parameter 𝑀, and an upper bound 𝐵 on all the values involved,
+there exists a data structure that supports the following operations:
+Insert Insert a key/value pair in 𝑂 (max{1, log(𝑁 /𝑀)}) amor-
+tized time. If the key already exists, update its value.
+Batch Prepend Insert 𝐿 key/value pairs such that each value in
+𝐿 is smaller than any value currently in the data structure, in
+amortized 𝑂 (𝐿 ·max{1, log(𝐿/𝑀)}) time. If there are multiple
+pairs with the same key, keep the one with the smallest value.
+Pull Return a subset 𝑆 ′ of keys where |𝑆 ′ | ≤ 𝑀 associated with
+the smallest |𝑆 ′ | values and an upper bound 𝑥 that separates 𝑆 ′
+from the remaining values in the data structure, in amortized
+𝑂 (|𝑆 ′ |) time. Specifically, if there are no remaining values,
+𝑥 should be 𝐵. Otherwise, 𝑥 should satisfy max(𝑆 ′) < 𝑥 ≤
+min(𝐷) where 𝐷 is the set of elements in the data structure
+after the pull operation.
+Proof. We introduce a block-based linked list data structure to
+support the required operations efficiently.
+Specifically, the data is organized into two sequences of blocks,
+D0 and D1. D0 only maintains elements from batch prepends while
+D1 maintains elements from insert operations, so every single
+inserted element is always inserted to D1. Each block is a linked
+list containing at most 𝑀 key/value pairs. The number of blocks in
+D1 is bounded by 𝑂 (max{1, 𝑁 /𝑀 }), while D0 does not have such
+a requirement. Blocks are maintained in the sorted order according
+to their values, that is, for any two key/value pairs ⟨𝑎1, 𝑏1⟩ ∈ 𝐵𝑖
+and ⟨𝑎2, 𝑏2⟩ ∈ 𝐵 𝑗 , where 𝐵𝑖 and 𝐵 𝑗 are the 𝑖-th and 𝑗-th blocks
+from a block sequence, respectively, and𝑖 < 𝑗, we have𝑏1 ≤ 𝑏2. For
+each block in D1, we maintain an upper bound for its elements, so
+that the upper bound for a block is no more than any value in the
+next block. We adopt a self-balancing binary search tree (e.g. Red-
+Black Tree [17]) to dynamically maintain these upper bounds, with
+𝑂 (max{1, log(𝑁 /𝑀)}) search/update time.
+For cases where multiple pairs with the same key are added, we
+record the status of each key and the associated value. If the new
+pair has a smaller value, we first delete the old pair then insert the
+new one, ensuring that only the most advantageous pair is retained
+for each key. For the operations required in Lemma 3.3:
+Initialize(𝑀, 𝐵) Initialize D0 with an empty sequence and
+D1 with a single empty block with upper bound 𝐵. Set the
+parameter 𝑀.
+Delete(𝑎, 𝑏) To delete the key/value pair ⟨𝑎, 𝑏⟩, we remove
+it directly from the linked list, which can be done in 𝑂 (1)
+time. Note that it’s unnecessary to update the upper bounds
+of blocks after a deletion. However, if a block inD1 becomes
+empty after deletion, we need to remove its upper bound in
+the binary search tree in 𝑂 (max{1, log(𝑁 /𝑀)}) time. Since
+Insert takes 𝑂 (max{1, log(𝑁 /𝑀)}) time for D1, deletion
+time will be amortized to insertion time with no extra cost.
+39
+
+===== PAGE 5 =====
+Breaking the Sorting Barrier for Directed Single-Source Shortest Paths STOC ’25, June 23–27, 2025, Prague, Czechia
+Insert(𝑎, 𝑏) To insert a key/value pair ⟨𝑎, 𝑏⟩, we first check
+the existence of its key𝑎. If𝑎 already exists, we delete original
+pair ⟨𝑎, 𝑏′⟩ and insert new pair ⟨𝑎, 𝑏⟩ only when 𝑏 < 𝑏′.
+Then we insert ⟨𝑎, 𝑏⟩ to D1. We first locate the appropri-
+ate block for it, which is the block with the smallest upper
+bound greater than or equal to 𝑏, using binary search (via
+the binary search tree) on the block sequence. ⟨𝑎, 𝑏⟩ is then
+added to the corresponding linked list in 𝑂 (1) time. Given
+that the number of blocks in D1 is 𝑂 (max{1, 𝑁 /𝑀 }), as we
+will establish later, the total time complexity for a single
+insertion is 𝑂 (max{1, log(𝑁 /𝑀)}) .
+After an insertion, the size of the block may increase, and if
+it exceeds the size limit 𝑀, a split operation will be triggered.
+Split When a block in D1 exceeds 𝑀 elements, we perform a
+split. First, we identify the median element within the block
+in 𝑂 (𝑀) time [3], partitioning the elements into two new
+blocks each with at most⌈𝑀/2⌉ elements — elements smaller
+than the median are placed in the first block, while the rest
+are placed in the second. This split ensures that each new
+block retains about ⌈𝑀/2⌉ elements while preserving inter-
+block ordering, so the number of blocks in D1 is bounded
+by 𝑂 (𝑁 /𝑀). (Every block in D1 contains Θ(𝑀) elements,
+including the elements already deleted.) After the split, we
+make the appropriate changes in the binary search tree of
+upper bounds in 𝑂 (max{1, log(𝑁 /𝑀)}) time.
+BatchPrepend(L) Let 𝐿 denote the size ofL. When 𝐿 ≤ 𝑀,
+we simply create a new block for L and add it to the begin-
+ning of D0. Otherwise, we create 𝑂 (𝐿/𝑀) new blocks in the
+beginning of D0, each containing at most ⌈𝑀/2⌉ elements.
+We can achieve this by repeatedly taking medians which
+completes in 𝑂 (𝐿 log(𝐿/𝑀)) time.
+Pull() To retrieve the smallest 𝑀 values from D0 ∪ D1, we
+collect a sufficient prefix of blocks from D0 and D1 sepa-
+rately, denoted as𝑆 ′
+0 and 𝑆 ′
+1, respectively. That is, inD0 (D1)
+we start from the first block and stop collecting as long as
+we have collected all the remaining elements or the number
+of collected elements in 𝑆 ′
+0 (𝑆 ′
+1) has reached 𝑀. If 𝑆 ′
+0 ∪ 𝑆 ′
+1 con-
+tains no more than 𝑀 elements, it must contain all blocks
+in D0 ∪ D1, so we return all elements in 𝑆 ′
+0 ∪ 𝑆 ′
+1 as 𝑆 ′ and
+set 𝑥 to the upper bound 𝐵, and the time needed is 𝑂 (|𝑆 ′ |).
+Otherwise, we want to make |𝑆 ′ | = 𝑀, and because the block
+sizes are kept at most 𝑀, the collecting process takes 𝑂 (𝑀)
+time.
+Now we know the smallest 𝑀 elements must be contained
+in 𝑆 ′
+0 ∪ 𝑆 ′
+1 and can be identified from 𝑆 ′
+0 ∪ 𝑆 ′
+1 as 𝑆 ′ in 𝑂 (𝑀)
+time. Then we delete elements in𝑆 ′ from D0 and D1, whose
+running time is amortized to insertion time. Also set returned
+value 𝑥 to the smallest remaining value in D0 ∪ D1, which
+can also be found in 𝑂 (𝑀) time.
+□
+We now describe our BMSSP algorithm (Algorithm 3) in detail.
+Recall that the main algorithm calls BMSSP with parameters 𝑙 =
+⌈(log 𝑛)/𝑡⌉, 𝑆 = {𝑠}, 𝐵 = ∞ on the top level.
+In the base case of 𝑙 = 0, 𝑆 is a singleton {𝑥 } and 𝑥 is complete.
+We run a mini Dijkstra’s algorithm (Algorithm 2) starting from𝑥
+to find the closest vertices 𝑣 from 𝑥 such that 𝑑 (𝑣) < 𝐵 and the
+shortest path to 𝑣 visits 𝑥, until we find 𝑘 + 1 such vertices or no
+more vertices can be found. Let 𝑈0 be the set of them. If we do
+not find 𝑘 + 1 vertices, return 𝐵′ ← 𝐵, 𝑈 ← 𝑈0. Otherwise, return
+𝐵′ ← max𝑣 ∈𝑈0 𝑑 (𝑣), 𝑈 ← { 𝑣 ∈ 𝑈0 : 𝑑 (𝑣) < 𝐵′}.
+Algorithm 2 Base Case of BMSSP
+1: function BaseCase(𝐵, 𝑆)
+•requirement 1: 𝑆 = {𝑥 } is a singleton, and 𝑥 is complete
+•requirement 2: for every incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵,
+the shortest path to 𝑣 visits 𝑥
+•returns 1: a boundary 𝐵′ ≤ 𝐵
+•returns 2: a set 𝑈
+2: 𝑈0 ← 𝑆
+3: initialize a binary heap H with a single element ⟨𝑥, ˆ𝑑 [𝑥]⟩
+4: while H is non-empty and |𝑈0| < 𝑘 + 1 do
+5: ⟨𝑢, ˆ𝑑 [𝑢]⟩ ← H .ExtractMin()
+6: 𝑈0 ← 𝑈0 ∪ {𝑢}
+7: for edge 𝑒 = (𝑢, 𝑣) do
+8: if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣] and ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 < 𝐵 then
+9: ˆ𝑑 [𝑣] ← ˆ𝑑 [𝑢] + 𝑤𝑢𝑣
+10: if 𝑣 is not in H then
+11: H .Insert(⟨𝑣, ˆ𝑑 [𝑣]⟩)
+12: else
+13: H .DecreaseKey(⟨𝑣, ˆ𝑑 [𝑣]⟩)
+14: if |𝑈0| ≤ 𝑘 then
+15: return 𝐵′ ← 𝐵, 𝑈 ← 𝑈0
+16: else
+17: return 𝐵′ ← max𝑣 ∈𝑈0
+ˆ𝑑 [𝑣], 𝑈 ← { 𝑣 ∈ 𝑈0 : ˆ𝑑 [𝑣] < 𝐵′}
+If 𝑙 > 0, first we use FindPivots from Lemma 3.2 to obtain a
+pivot set 𝑃 ⊆ 𝑆 and a set 𝑊 . We initialize the data structure D
+from Lemma 3.3 with 𝑀 := 2(𝑙 −1)𝑡 and add each 𝑥 ∈ 𝑃 as a key
+associated with value ˆ𝑑 [𝑥] to D. For simplicity, we write D as a
+set to refer to all the keys (vertices) in it.
+Set 𝐵′
+0 ← min𝑥 ∈𝑃 ˆ𝑑 [𝑥]; 𝑈 ← ∅. The rest of the algorithm repeats
+the following iteration of many phases, during the 𝑖-th iteration,
+we:
+(1) Pull from D a subset 𝑆𝑖 of keys associated with the smallest
+values and 𝐵𝑖 indicating a lower bound of remaining value
+in D;
+(2) Recursively call BMSSP(𝑙 −1, 𝐵𝑖, 𝑆𝑖 ), obtain its return,𝐵′
+𝑖 and
+𝑈𝑖, and add vertices in 𝑈𝑖 into 𝑈 ;
+(3) Relax every edge (𝑢, 𝑣) for 𝑢 ∈ 𝑈𝑖 ( ˆ𝑑 [𝑣] ← min{ ˆ𝑑 [𝑣], ˆ𝑑 [𝑢] +
+𝑤𝑢𝑣 }). If the relax update is valid ( ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣]), do
+the following (even when ˆ𝑑 [𝑣] already equals ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ):
+(a) if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ∈ [ 𝐵𝑖, 𝐵), then simply insert ⟨𝑣, ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ⟩
+into D;
+(b) if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ∈ [ 𝐵′
+𝑖 , 𝐵𝑖 ), then record ⟨𝑣, ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ⟩ in a
+set 𝐾;
+(4) Batch prepend all records in 𝐾 and ⟨𝑥, ˆ𝑑 [𝑥]⟩ for 𝑥 ∈ 𝑆𝑖 with
+ˆ𝑑 [𝑥] ∈ [ 𝐵′
+𝑖 , 𝐵𝑖 ) into D;
+(5) If D is empty, then it is a successful execution and we return;
+(6) If |𝑈 | > 𝑘2𝑙𝑡 , set 𝐵′ ← 𝐵′
+𝑖 . We expect a large workload and
+we prematurely end the execution.
+40
+
+===== PAGE 6 =====
+STOC ’25, June 23–27, 2025, Prague, Czechia Ran Duan, Jiayi Mao, Xiao Mao, Xinkai Shu, and Longhui Yin
+Finally, before we end the algorithm, we update 𝑈 to include
+every vertex 𝑥 in the set𝑊 returned by FindPivots with ˆ𝑑 [𝑥] < 𝐵′.
+Algorithm 3 Bounded Multi-Source Shortest Path
+1: function BMSSP(𝑙, 𝐵, 𝑆)
+•requirement 1: |𝑆 | ≤ 2𝑙𝑡
+•requirement 2: for every incomplete vertex𝑥 with 𝑑 (𝑥) < 𝐵,
+the shortest path to 𝑥 visits some complete vertex 𝑦 ∈ 𝑆
+•returns 1: a boundary 𝐵′ ≤ 𝐵
+•returns 2: a set 𝑈
+2: if 𝑙 = 0 then
+3: return 𝐵′, 𝑈 ← BaseCase(𝐵, 𝑆)
+4: 𝑃,𝑊 ← FindPivots(𝐵, 𝑆)
+5: D.Initialize(𝑀, 𝐵) with 𝑀 = 2(𝑙 −1)𝑡 ⊲ D is an instance
+of Lemma 3.3
+6: D.Insert(⟨𝑥, ˆ𝑑 [𝑥]⟩) for 𝑥 ∈ 𝑃
+7: 𝑖 ← 0; 𝐵′
+0 ← min𝑥 ∈𝑃 ˆ𝑑 [𝑥]; 𝑈 ← ∅ ⊲ If 𝑃 = ∅set 𝐵′
+0 ← 𝐵
+8: while |𝑈 | < 𝑘2𝑙𝑡 and D is non-empty do
+9: 𝑖 ← 𝑖 + 1
+10: 𝐵𝑖, 𝑆𝑖 ← D .Pull()
+11: 𝐵′
+𝑖 , 𝑈𝑖 ← BMSSP(𝑙 − 1, 𝐵𝑖, 𝑆𝑖 )
+12: 𝑈 ← 𝑈 ∪ 𝑈𝑖
+13: 𝐾 ← ∅
+14: for edge 𝑒 = (𝑢, 𝑣) where 𝑢 ∈ 𝑈𝑖 do
+15: if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣] then
+16: ˆ𝑑 [𝑣] ← ˆ𝑑 [𝑢] + 𝑤𝑢𝑣
+17: if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ∈ [ 𝐵𝑖, 𝐵) then
+18: D.Insert(⟨𝑣, ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ⟩)
+19: else if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ∈ [ 𝐵′
+𝑖 , 𝐵𝑖 ) then
+20: 𝐾 ← 𝐾 ∪ {⟨𝑣, ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ⟩}
+21: D.BatchPrepend(𝐾 ∪ {⟨ 𝑥, ˆ𝑑 [𝑥]⟩ : 𝑥 ∈ 𝑆𝑖 and ˆ𝑑 [𝑥] ∈
+[𝐵′
+𝑖 , 𝐵𝑖 )})
+22: return 𝐵′ ← min{𝐵′
+𝑖 , 𝐵}; 𝑈 ← 𝑈 ∪ {𝑥 ∈ 𝑊 : ˆ𝑑 [𝑥] < 𝐵′}
+Remark 3.4. Note that on line 7 of Algorithm 1, line 8 of Algo-
+rithm 2 and line 15 of Algorithm 3, the conditions are “ ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤
+ˆ𝑑 [𝑣]”. The equality is required so that an edge relaxed on a lower level
+can be re-used on upper levels.
+Remark 3.5. Using methods in Lemma 3.3 to implement data
+structure D in Algorithm 3 at level 𝑙, where 𝑀 = 2(𝑙 −1)𝑡 , and
+|𝑆 | ≤ 2𝑙𝑡 , the total number of insertions 𝑁 is 𝑂 (𝑘2𝑙𝑡 ), because of
+the fact that |𝑈 | = 𝑂 (𝑘2𝑙𝑡 ), the constant-degree property, and the
+disjointness of 𝑈𝑖 ’s (as established later in Remark 3.8). Also, size
+of 𝐾 each time is bounded by 𝑂 (|𝑈𝑖 |) = 𝑂 (𝑘2(𝑙 −1)𝑡 ). Thus, inser-
+tion to D takes 𝑂 (log 𝑘 + 𝑡) = 𝑂 (𝑡) time, and Batch Prepend takes
+𝑂 (log 𝑘) = 𝑂 (log log𝑛) time per vertex in 𝐾.
+3.2 Observations and Discussions on the
+Algorithm
+We first give some informal explanations on the algorithm, and
+then in the next subsections, we will formally prove the correctness
+and running time of the algorithm.
+What can we get from the recursion? Let’s look at the recursion
+tree T of Algorithm 3 where each node 𝑥 denotes a call of the
+BMSSP procedure. Let 𝑙𝑥 , 𝐵𝑥 , and 𝑆𝑥 denote the parameters 𝑙, 𝐵,
+and 𝑆 at node 𝑥, 𝐵′𝑥 and 𝑈𝑥 denote the returned values 𝐵′ and 𝑈
+at node 𝑥, 𝑃𝑥 and 𝑊𝑥 denote 𝑃 and 𝑊 (on line 4) returned by the
+FindPivots procedure at node 𝑥, respectively, and𝑊 ′𝑥 denote the
+set of vertices 𝑣 ∈ 𝑊𝑥 satisfying 𝑑 (𝑣) < 𝐵′𝑥 . Then we expect:
+(1) Since we assume that all vertices are reachable from𝑠, in the
+root 𝑟 of T , we have 𝑈𝑟 = 𝑉 ;
+(2) |𝑆𝑥 | ≤ 2𝑙𝑥 𝑡 ; therefore the depth of the T is at most (log 𝑛)/𝑡
+= 𝑂 (log1/3 𝑛);
+(3) We break when |𝑈𝑥 | ≥ 𝑘2𝑙𝑥 𝑡 > |𝑆𝑥 |. Intuitively, the size of
+𝑈𝑥 increases slowly enough so we should still have |𝑈𝑥 | =
+𝑂 (𝑘2𝑙𝑥 𝑡 ) (formally shown in Lemma 3.9);
+(4) If node 𝑥 is a successful execution, in the execution of Find-
+Pivots, ˜𝑈 in Lemma 3.2 is equal to 𝑈𝑥 , so |𝑃𝑥 | ≤ | 𝑈𝑥 |/𝑘
+by Lemma 3.2;
+(5) If node 𝑥 is a partial execution, |𝑈𝑥 | ≥ 𝑘2𝑙𝑥 𝑡 ≥ 𝑘 |𝑆𝑥 |, so
+|𝑃𝑥 | ≤ | 𝑆𝑥 | ≤ | 𝑈𝑥 |/𝑘;
+(6) For each node 𝑥 of T and its children 𝑦1, · · ·, 𝑦𝑞 in the order
+of the calls, we have:
+• 𝑈𝑦1, · · ·, 𝑈𝑦𝑞 are disjoint. For 𝑖 < 𝑗, distances to vertices
+in 𝑈𝑦𝑖 are smaller than distances to vertices in 𝑈𝑦 𝑗 ;
+• 𝑈𝑥 = 𝑊 ′𝑥 ∪ 𝑈𝑦1 ∪ · · · ∪𝑈𝑦𝑞 ;
+• Consequently, the 𝑈𝑥 ’s for all nodes𝑥 at the same depth
+in T are disjoint, and total sum of |𝑈𝑥 | for all nodes 𝑥 in
+T is 𝑂 (𝑛(log 𝑛)/𝑡).
+Correctness. In a call of BMSSP, let ˜𝑈 denote the set that contains
+all vertices 𝑣 with 𝑑 (𝑣) < 𝐵 and the shortest path to 𝑣 visits some
+vertex in 𝑆. Then BMSSP should return 𝑈 = ˜𝑈 in a successful
+execution, or 𝑈 = {𝑢 ∈ ˜𝑈 : 𝑑 (𝑢) < 𝐵′} in a partial execution, with
+all vertices in 𝑈 complete.
+In the base case where 𝑙 = 0, 𝑆 contains only one vertex 𝑥, a
+Dijkstra-like algorithm starting from 𝑥 completes the task.
+Otherwise we first shrink 𝑆 to a smaller set of pivots 𝑃 to insert
+into D, with some vertices complete and added into 𝑊 . Lemma 3.2
+ensures that the shortest path of any remaining incomplete vertex
+𝑣 visits some complete vertex in D. For any bound 𝐵𝑖 ≤ 𝐵, if
+𝑑 (𝑣) < 𝐵𝑖, the shortest path to 𝑣 must also visit some complete
+vertex 𝑢 ∈ D with 𝑑 (𝑢) < 𝐵𝑖. Therefore we can call subprocedure
+BMSSP on 𝐵𝑖 and 𝑆𝑖.
+By inductive hypothesis, each time a recursive call on line 11 of
+Algorithm 3 returns, vertices in𝑈𝑖 are complete. After the algorithm
+relaxes edges from𝑢 ∈ 𝑈𝑖 and inserts all the updated out-neighbors
+𝑥 with ˆ𝑑 [𝑥] ∈ [ 𝐵′
+𝑖 , 𝐵) into D, once again any remaining incomplete
+vertex 𝑣 now visits some complete vertex in D.
+Finally, with the complete vertices in 𝑊 added, 𝑈 contains all
+vertices required and all these vertices are complete.
+Running time. The running time is dominated by calls of Find-
+Pivots and the overheads inside the data structures D. By (4)
+and (5), the running time of FindPivots procedure at node 𝑥 is
+bounded by 𝑂 (|𝑈𝑥 |𝑘), so the total running time over all nodes
+on one depth of T is 𝑂 (𝑛𝑘). Summing over all depths we get
+𝑂 (𝑛𝑘 · (log 𝑛)/𝑡) = 𝑂 (𝑛 log2/3 𝑛).
+41
+
+===== PAGE 7 =====
+Breaking the Sorting Barrier for Directed Single-Source Shortest Paths STOC ’25, June 23–27, 2025, Prague, Czechia
+For the data structure D in a call of BMSSP, the total running
+time is dominated by Insert and Batch Prepend operations. We
+analyze the running time as follows.
+• Vertices in 𝑃 can be added to D on line 6. Since |𝑃𝑥 | =
+𝑂 (|𝑈𝑥 |/𝑘), the total time for nodes of one depth of T is
+𝑂 (𝑛/𝑘 · (𝑡 + log 𝑘)) = 𝑂 (𝑛𝑡/𝑘). Summing over all depths we
+get 𝑂 ((𝑛 log 𝑛)/𝑘) = 𝑂 (𝑛 log2/3 𝑛).
+• Some vertices already pulled to 𝑆𝑖 can be added back to D
+through BatchPrepend on line 21. Here we know in every
+iteration 𝑖, |𝑆𝑖 | ≤ | 𝑈𝑖 |, so the total time for adding back
+is bounded by Í
+𝑥 ∈ T |𝑈𝑥 | · log 𝑘 = 𝑂 (𝑛 log 𝑘 · (log 𝑛)/𝑡) =
+𝑂 (𝑛 ·log1/3 𝑛 ·log log𝑛).
+• A vertex 𝑣 can be inserted to D through edge (𝑢, 𝑣) directly
+on line 18 if 𝐵𝑖 ≤ 𝑑 (𝑢) + 𝑤𝑢𝑣 < 𝐵, or through 𝐾 as on line
+20 if 𝐵′
+𝑖 ≤ 𝑑 (𝑢) + 𝑤𝑢𝑣 < 𝐵𝑖. (Note that 𝑢 ∈ 𝑈𝑖 is already
+complete.) Every edge (𝑢, 𝑣) can only be relaxed once in
+each level by (6), but it can be relaxed in multiple levels in
+an ancestor-descendant path of the recursion tree T . (Note
+that the condition on line 15 is ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣].) However,
+we can show every edge (𝑢, 𝑣) can only lead 𝑣 to be directly
+inserted to D by the Insert operation on one level.
+– It can be easily seen that if 𝑦 is a descendant of 𝑥 in the
+recursion tree T , 𝐵𝑦 ≤ 𝐵𝑥 .
+– If (𝑢, 𝑣) leads 𝑣 to be directly inserted toD on line 18, then
+𝑑 (𝑢) + 𝑤𝑢𝑣 ≥ 𝐵𝑖. Since 𝑢 ∈ 𝑈𝑖, for every descendant 𝑦 of
+the current call in the recursion tree T satisfying 𝑢 ∈ 𝑈𝑦,
+we have 𝐵𝑦 ≤ 𝐵𝑖 ≤ 𝑑 (𝑢) + 𝑤𝑢𝑣 , so 𝑣 will not be added to
+D through (𝑢, 𝑣) in any way in lower levels.
+• Since every edge (𝑢, 𝑣) can only lead 𝑣 to be directly inserted
+to D by the Insert operation once in the algorithm, the
+total time is 𝑂 (𝑚(log 𝑘 + 𝑡)) = 𝑂 (𝑚 log2/3 𝑛). The time for
+all edges (𝑢, 𝑣) leading 𝑣 to be inserted to D through 𝐾 in
+one level is𝑂 (𝑚 log 𝑘), and in total is𝑂 (𝑚 log 𝑘 · (log 𝑛)/𝑡) =
+𝑂 (𝑚 ·log1/3 𝑛 ·log log𝑛).
+3.3 Correctness Analysis
+To present the correctness more accurately and compactly, we
+introduce several notations on the “shortest path tree”. Due to the
+uniqueness of shortest paths, the shortest path tree 𝑇 rooted at
+the source 𝑠 can be constructed unambiguously. Define 𝑇 (𝑢) as the
+subtree rooted at 𝑢 according to 𝑑 (·). An immediate observation is
+that the shortest path to 𝑣 passes through 𝑢 if and only if 𝑣 is in the
+subtree rooted at 𝑢.
+For a vertex set 𝑆, define 𝑇 (𝑆) = Ð
+𝑣 ∈𝑆 𝑇 (𝑣), namely the union
+of the subtrees of 𝑇 (𝑠) rooted at vertices in 𝑆, or equivalently, the
+set of vertices whose shortest paths pass through some vertex in
+𝑆. For a set of vertices 𝑆 ⊆ 𝑉 , denote 𝑆∗ = {𝑣 ∈ 𝑆 : 𝑣 is complete}.
+Then 𝑇 (𝑆∗) = Ð
+𝑣 ∈𝑆 ∗ 𝑇 (𝑣) is the union of subtrees of 𝑇 (𝑠) rooted
+at 𝑆∗, or the set of vertices whose shortest paths pass through some
+complete vertex in 𝑆. Obviously, 𝑇 (𝑆∗) ⊆ 𝑇 (𝑆). Note that 𝑇 (𝑆∗)
+is sensitive to the progress of the algorithm while 𝑇 (𝑆) is a fixed
+set. Another observation is that, a complete vertex would remain
+complete, so 𝑆∗ and 𝑇 (𝑆∗) never lose a member.
+For a bound 𝐵, denote 𝑇<𝐵 (𝑆) = {𝑣 ∈ 𝑇 (𝑆) : 𝑑 (𝑣) < 𝐵}. Also
+note that𝑇<𝐵 (𝑆) coincides with ˜𝑈 mentioned above. For an interval
+[𝑏, 𝐵), denote 𝑇[𝑏,𝐵 ) (𝑆) = {𝑣 ∈ 𝑇 (𝑆) : 𝑑 (𝑣) ∈ [ 𝑏, 𝐵)}.
+Lemma 3.6 (Pull Minimum). Suppose every incomplete vertex 𝑣
+with 𝑑 (𝑣) < 𝐵 is in 𝑇 (𝑆∗). Suppose we split 𝑆 into 𝑋 = {𝑥 ∈ 𝑆 :
+ˆ𝑑 [𝑥] < B} and 𝑌 = {𝑥 ∈ 𝑆 : ˆ𝑑 [𝑥] ≥ B} for some B < 𝐵. Then every
+incomplete vertex 𝑣 with 𝑑 (𝑣) < B is in 𝑇 (𝑋 ∗). Moreover, for any
+B′ < B, 𝑇<B′ (𝑆) = 𝑇<B′ (𝑋 ).
+Proof. For any incomplete vertex 𝑣 with 𝑑 (𝑣) < B, as B < 𝐵,
+by definition, 𝑣 ∈ 𝑇 (𝑢) for some complete vertex 𝑢 ∈ 𝑆. Therefore
+ˆ𝑑 [𝑢] = 𝑑 (𝑢) ≤ 𝑑 (𝑣) < B, so 𝑢 ∈ 𝑋 and thus 𝑣 ∈ 𝑇 (𝑋 ∗).
+For the second statement, it is clear that 𝑇<B′ (𝑋 ) ⊆ 𝑇<B′ (𝑆).
+For any 𝑣 ∈ 𝑇<B′ (𝑆), since 𝑑 (𝑣) < B′ < B < 𝐵, the shortest path
+to 𝑣 passes through some vertex 𝑥 ∈ 𝑆∗. Now that ˆ𝑑 [𝑥] = 𝑑 (𝑥) ≤
+𝑑 (𝑣) < B′, we have 𝑥 ∈ 𝑋 and 𝑣 ∈ 𝑇<B′ (𝑋 ). □
+Now we are ready to prove the correctness part of Lemma 3.1.
+Lemma 3.7. We prove the correctness of Algorithm 3 by proving
+the following statement (the size of 𝑈 is dealt with in Lemma 3.9),
+restated from Lemma 3.1: Given a level 𝑙 ∈ [ 0, ⌈(log 𝑛)/𝑡⌉] , a bound
+𝐵 and a set of vertices 𝑆 of size ≤ 2𝑙𝑡 , suppose that every incomplete
+vertex 𝑣 with 𝑑 (𝑣) < 𝐵 is in 𝑇 (𝑆∗).
+Then, after running Algorithm 3, we have: 𝑈 = 𝑇<𝐵′ (𝑆) , and 𝑈 is
+complete.
+Proof. We prove by induction on𝑙. When 𝑙 = 0, since 𝑆 = {𝑥 } is
+a singleton, 𝑥 must be complete. Then clearly the classical Dijkstra’s
+algorithm (Algorithm 2) finds the desired 𝑈 = 𝑇<𝐵′ (𝑆) as required.
+Suppose correctness holds for 𝑙 − 1, we prove that it holds for 𝑙.
+Denote D𝑖 as the set of vertices (keys) in D just before the 𝑖-th
+iteration (at the end of the (𝑖 − 1)-th iteration), and D∗
+𝑖 as the set of
+complete vertices in D𝑖 at that time. Next, we prove the following
+two propositions by induction on increasing order of 𝑖:
+Immediately before the 𝑖-th iteration,
+(a) Every incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵 is in 𝑇[𝐵′
+𝑖 −1,𝐵) (𝑃).
+(b) 𝑇[𝐵′
+𝑖 −1,𝐵) (𝑃) = 𝑇<𝐵 (D𝑖 ) = 𝑇<𝐵 (D ∗
+𝑖 );
+In the base case 𝑖 = 1, by Lemma 3.2, for every incomplete
+vertex 𝑣 with 𝑑 (𝑣) < 𝐵 (including 𝑣 ∈ 𝑃), 𝑣 ∈ 𝑇<𝐵 (𝑃 ∗). Then
+𝑑 (𝑣) ≥ min𝑥 ∈𝑃 ∗ 𝑑 (𝑥) = min𝑥 ∈𝑃 ∗ ˆ𝑑 [𝑥] ≥ 𝐵′
+0. Thus every such 𝑣 is
+in 𝑇[𝐵′
+0,𝐵) (𝑃) (actually 𝑇<𝐵′
+0 (𝑃) is an empty set) and 𝑇[𝐵′
+0,𝐵) (𝑃) =
+𝑇<𝐵 (𝑃) = 𝑇<𝐵 (𝑃 ∗). Because D1 = 𝑃, the base case is proved.
+Suppose both propositions hold for 𝑖. Then each incomplete
+vertex 𝑣 with 𝑑 (𝑣) < 𝐵 is in 𝑇[𝐵′
+𝑖 −1,𝐵) (𝑃) ⊆ 𝑇 (D ∗
+𝑖 ). By Lemma 3.3,
+the suppositions of Lemma 3.6 are met for 𝑋 := 𝑆𝑖, 𝑌 := D𝑖 \𝑆𝑖, and
+B := 𝐵𝑖, so every incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵𝑖 is in 𝑇 (𝑆𝑖 ∗);
+also note |𝑆𝑖 | ≤ 2(𝑙 −1)𝑡 . By induction hypothesis on level 𝑙 − 1,
+the 𝑖-th recursive call is correct and we have 𝑈𝑖 = 𝑇<𝐵′
+𝑖 (𝑆𝑖 ) and is
+complete. Note that 𝑆𝑖 includes all the vertices 𝑣 in D𝑖 such that
+ˆ𝑑 [𝑣] < 𝐵′
+𝑖 and that 𝐵′
+𝑖 ≤ 𝐵. Thus by Lemma 3.6 and proposition
+(b) on case 𝑖, 𝑈𝑖 = 𝑇<𝐵′
+𝑖 (𝑆𝑖 ) = 𝑇<𝐵′
+𝑖 (D𝑖 ) = 𝑇[𝐵′
+𝑖 −1,𝐵′
+𝑖 ) (𝑃) and is
+complete (thus proving Remark 3.8). Then, every incomplete vertex
+𝑣 with 𝑑 (𝑣) < 𝐵 is in𝑇[𝐵′
+𝑖 −1,𝐵) (𝑃) \𝑇[𝐵′
+𝑖 −1,𝐵′
+𝑖 ) (𝑃) = 𝑇[𝐵′
+𝑖,𝐵) (𝑃). Thus,
+we proved proposition (a) for the (𝑖 + 1)-th iteration.
+Now we prove proposition (b) for the (𝑖 + 1)-th iteration. Since
+𝐵′
+𝑖 ≥ 𝐵′
+𝑖 −1, from proposition (b) of the 𝑖-th iteration, we have
+𝑇[𝐵′
+𝑖,𝐵) (𝑃) = 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ) = 𝑇[𝐵′
+𝑖,𝐵) (D ∗
+𝑖 ). Suppose we can show
+that 𝑇[𝐵′
+𝑖,𝐵) (D ∗
+𝑖 ) ⊆ 𝑇<𝐵 (D ∗
+𝑖+1) and 𝑇<𝐵 (D𝑖+1) ⊆ 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ). By
+42
+
+===== PAGE 8 =====
+STOC ’25, June 23–27, 2025, Prague, Czechia Ran Duan, Jiayi Mao, Xiao Mao, Xinkai Shu, and Longhui Yin
+definition 𝑇<𝐵 (D ∗
+𝑖+1) ⊆ 𝑇<𝐵 (D𝑖+1), then:
+𝑇[𝐵′
+𝑖,𝐵) (𝑃) = 𝑇[𝐵′
+𝑖,𝐵) (D ∗
+𝑖 ) ⊆ 𝑇<𝐵 (D ∗
+𝑖+1) ⊆ 𝑇<𝐵 (D𝑖+1)
+⊆ 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ) = 𝑇[𝐵′
+𝑖,𝐵) (D ∗
+𝑖 ),
+and by sandwiching, proposition (b) holds for(𝑖 +1). Thus it suffices
+to prove 𝑇[𝐵′
+𝑖,𝐵) (D ∗
+𝑖 ) ⊆ 𝑇<𝐵 (D ∗
+𝑖+1) and 𝑇<𝐵 (D𝑖+1) ⊆ 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ).
+For any vertex 𝑦 ∈ D ∗
+𝑖 \ D∗
+𝑖+1, we have 𝑦 ∈ 𝑆𝑖. Note that vertices
+𝑣 of 𝑆𝑖 with ˆ𝑑 [𝑣] ≥ 𝐵′
+𝑖 are batch-prepended back to D𝑖+1 on line 21,
+so we have ˆ𝑑 [𝑦] < 𝐵′
+𝑖 . Thus 𝑦 ∈ 𝑈𝑖 and is complete. For any vertex
+𝑥 ∈ 𝑇[𝐵′
+𝑖,𝐵) (𝑦), as 𝑥 ∉ 𝑈𝑖, along the shortest path from 𝑦 to 𝑥, there
+is an edge (𝑢, 𝑣) with 𝑢 ∈ 𝑈𝑖 and 𝑣 ∉ 𝑈𝑖. During relaxation, 𝑣 is then
+complete and is added to D𝑖+1, so 𝑥 ∈ 𝑇[𝐵′
+𝑖,𝐵) (𝑣) ⊆ 𝑇<𝐵 (D ∗
+𝑖+1).
+For any vertex 𝑣 ∈ D 𝑖+1 \ D𝑖, since 𝑣 is added to D𝑖+1, there
+is an edge (𝑢, 𝑣) with 𝑢 ∈ 𝑈𝑖 = 𝑇<𝐵′
+𝑖 (D𝑖 ) and the relaxation of
+(𝑢, 𝑣) is valid ( ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ≤ ˆ𝑑 [𝑣]). Pick the last valid relaxation
+edge (𝑢, 𝑣) for 𝑣. If 𝑣 ∈ 𝑇 (𝑢), then 𝑣 is complete, 𝑑 (𝑣) = ˆ𝑑 [𝑣] ≥ 𝐵′
+𝑖 ,
+and 𝑣 ∈ 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ); if 𝑣 is incomplete, then by proposition (a),
+𝑣 ∈ 𝑇[𝐵′
+𝑖,𝐵) (𝑃) = 𝑇[𝐵′
+𝑖,𝐵) (D𝑖 ); or if 𝑣 is complete but 𝑣 ∉ 𝑇 (𝑢), we
+have a contradiction because it implies that relaxation of (𝑢, 𝑣) is
+invalid.
+Now that we have proven the propositions, we proceed to prove
+that the returned 𝑈 = 𝑇<𝐵′ (𝑆) and that 𝑈 is complete. Suppose
+there are 𝑞 iterations. We have shown that every𝑈𝑖 = 𝑇[𝐵′
+𝑖 −1,𝐵′
+𝑖 ) (𝑃)
+and is complete, so𝑈𝑖’s are also disjoint. By Lemma 3.2,𝑊 contains
+every vertex in 𝑇<𝐵 (𝑆 \ 𝑃) (as they are not in 𝑇 (𝑃)) and they are
+complete; besides, all vertices 𝑣 in 𝑊 but not in 𝑇<𝐵 (𝑆 \ 𝑃) with
+𝑑 (𝑣) < 𝐵′𝑞 are complete (because they are in 𝑇<𝐵′𝑞 (𝑃)). Therefore,
+{𝑥 ∈ 𝑊 : ˆ𝑑 [𝑥] < 𝐵′𝑞 } contains every vertex in 𝑇<𝐵′𝑞 (𝑆 \ 𝑃) and
+is complete. Thus finally 𝑈 := (Ð𝑞
+𝑖=1 𝑈𝑖 ) ∪ { 𝑥 ∈ 𝑊 : ˆ𝑑 [𝑥] < 𝐵′𝑞 }
+equals 𝑇<𝐵′𝑞 (𝑆) and is complete. □
+Remark 3.8. From the proof of Lemma 3.7, 𝑈𝑖 = 𝑇[𝐵′
+𝑖 −1,𝐵′
+𝑖 ) (𝑃)
+and they are disjoint and complete. As a reminder, Lemma 3.6 and
+proposition (b) of Lemma 3.7 prove this.
+3.4 Time Complexity Analysis
+Lemma 3.9. Under the same conditions as in Lemma 3.7, where
+every incomplete vertex 𝑣 with 𝑑 (𝑣) < 𝐵 is in 𝑇<𝐵 (𝑆∗). After running
+Algorithm 3, we have |𝑈 | ≤ 4𝑘2𝑙𝑡 . If 𝐵′ < 𝐵, then |𝑈 | ≥ 𝑘2𝑙𝑡 .
+Proof. We can prove this by induction on the number of levels.
+The base case 𝑙 = 0 clearly holds.
+Suppose there are 𝑞 iterations. Before the 𝑞-th iteration, |𝑈 | <
+𝑘2𝑙𝑡 . After the 𝑞-th iteration, the number of newly added vertices
+|𝑈𝑞 | ≤ 4𝑘2(𝑙 −1)𝑡 (by Lemma 3.7, the assumptions for recursive
+calls are satisfied), and because |𝑊 | ≤ 𝑘 |𝑆 | ≤ 𝑘2𝑙𝑡 , we have |𝑈 | ≤
+4𝑘2𝑙𝑡 . If D is empty, the algorithm succeeds and quits with 𝐵′ = 𝐵.
+Otherwise, the algorithm ends partially because |𝑈 | ≥ 𝑘2𝑙𝑡 . □
+Lemma 3.10. Immediately before the 𝑖-th iteration of Algorithm 3,
+min𝑥 ∈ D 𝑑 (𝑥) ≥ 𝐵′
+𝑖 −1.
+Proof. From the construction of D, immediately before the
+𝑖-th iteration of Algorithm 3, min𝑣 ∈ D ˆ𝑑 [𝑣] ≥ 𝐵′
+𝑖 −1. For 𝑣 ∈ D ,
+if 𝑣 is complete, then 𝑑 (𝑣) = ˆ𝑑 [𝑣] ≥ 𝐵′
+𝑖 −1. If 𝑣 is incomplete, by
+proposition (a) of Lemma 3.7, because 𝑣 ∈ 𝑇[𝐵′
+𝑖 −1,𝐵) (𝑃), 𝑑 (𝑣) ≥
+𝐵′
+𝑖 −1. □
+Lemma 3.11. Denote by ˜𝑈 := 𝑇<𝐵 (𝑆) the set that contains every
+vertex 𝑣 with 𝑑 (𝑣) < 𝐵 and the shortest path to 𝑣 visits some vertex
+of 𝑆. After running Algorithm 3, min{| ˜𝑈 |, 𝑘|𝑆 |} ≤ | 𝑈 | and |𝑆 | ≤ | 𝑈 |.
+Proof. If it is a successful execution, then 𝑆 ⊆ ˜𝑈 = 𝑈 . If it is
+partial, then 𝑘 |𝑆 | ≤ 𝑘2𝑙𝑡 ≤ | 𝑈 |. □
+For a vertex set 𝑈 and two bounds 𝑐 < 𝑑, denote 𝑁 + (𝑈 ) =
+{(𝑢, 𝑣) : 𝑢 ∈ 𝑈 } as the set of outgoing edges from 𝑈 , and similarly
+𝑁 +
+[𝑐,𝑑 ) (𝑈 ) = {(𝑢, 𝑣) : 𝑢 ∈ 𝑈 and 𝑑 (𝑢) + 𝑤𝑢𝑣 ∈ [ 𝑐, 𝑑)}.
+Lemma 3.12 (Time Complexity). Suppose a large constant 𝐶
+upper-bounds the sum of the constants hidden in the big-O nota-
+tions in all previously mentioned running times: in find-pivots, in the
+data structure, in relaxation, and all other operations. Algorithm 3
+solves the problem in Lemma 3.1 in time
+𝐶 (𝑘 + 2𝑡/𝑘) (𝑙 + 1)|𝑈 | + 𝐶 (𝑡 + 𝑙 log 𝑘)| 𝑁 +
+[min𝑥 ∈𝑆 𝑑 (𝑥 ),𝐵) (𝑈 )| .
+With 𝑘 = ⌊log1/3 (𝑛)⌋ and 𝑡 = ⌊log2/3 (𝑛)⌋ , calling the algorithm
+with 𝑙 = ⌈(log 𝑛)/𝑡⌉, 𝑆 = {𝑠}, 𝐵 = ∞ takes 𝑂 (𝑚 log2/3 𝑛) time.
+Proof. We prove by induction on the level 𝑙. When 𝑙 = 0, the
+algorithm degenerates to the classical Dijkstra’s algorithm (Al-
+gorithm 2) and takes time 𝐶 |𝑈 | log 𝑘, so the base case is proved.
+Suppose the time complexity is correct for level 𝑙 − 1. Now we
+analyze the time complexity of level 𝑙.
+By Remark 3.5, each insertion takes amortized time𝐶𝑡 (note that
+log 𝑘 < 𝑡); each batch prepended element takes amortized time
+𝐶 log 𝑘; each pulled term takes amortized constant time. But we
+may ignore Pull’s running time because each pulled term must
+have been inserted/batch prepended, and the constant of Pull can
+be covered by 𝐶 in those two operations.
+By Remark 3.8, 𝑈𝑖 are disjoint and Í
+𝑖 ≥1 |𝑈𝑖 | ≤ | 𝑈 |.
+Now we are ready to calculate total running time of Algorithm 3
+on level 𝑙 by listing all the steps.
+By Lemma 3.2, theFindPivots step takes time𝐶 ·min{| ˜𝑈 |, 𝑘|𝑆 |}𝑘
+and |𝑃 | ≤ min{| ˜𝑈 |/𝑘, |𝑆 |}. Inserting 𝑃 into D takes time 𝐶 |𝑃 |𝑡. And
+by Lemma 3.11, their time is bounded by 𝐶 (𝑘 + 𝑡/𝑘)|𝑈 |.
+In the 𝑖-th iteration, the sub-routine takes 𝐶 (𝑘 + 2𝑡/𝑘)𝑙 |𝑈𝑖 | +
+𝐶 (𝑡 + (𝑙 − 1) log 𝑘)| 𝑁 +
+[min𝑥 ∈𝑆𝑖 𝑑 (𝑥 ),𝐵𝑖 ) (𝑈𝑖 )| time by the induction hy-
+pothesis. Taking the sum, by Lemma 3.10, 𝑁 +
+[min𝑥 ∈𝑆𝑖 𝑑 (𝑥 ),𝐵𝑖 ) (𝑈𝑖 ) ⊆
+𝑁 +
+[𝐵′
+𝑖 −1,𝐵𝑖 ) (𝑈𝑖 ). Then the sum of time spent by all the sub-routines
+is bounded by
+𝐶 (𝑘 + 2𝑡/𝑘)𝑙 |𝑈 | +
+N1
+z                                              }|                                               {
+𝐶 (𝑡 + (𝑙 − 1) log 𝑘)
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖 −1,𝐵𝑖 ) (𝑈𝑖 )| .
+In the following relaxation step, for each edge (𝑢, 𝑣) originated
+from 𝑈𝑖, if ˆ𝑑 [𝑢] + 𝑤𝑢𝑣 ∈ [ 𝐵𝑖, 𝐵), they are directly inserted; if ˆ𝑑 [𝑢] +
+𝑤𝑢𝑣 ∈ [ 𝐵′
+𝑖 , 𝐵𝑖 ), they are batch prepended. Again by Remark 3.8, all
+𝑈𝑖’s are complete, so for the previous statements we can replace
+43
+
+===== PAGE 9 =====
+Breaking the Sorting Barrier for Directed Single-Source Shortest Paths STOC ’25, June 23–27, 2025, Prague, Czechia
+ˆ𝑑 [·] with 𝑑 (·). Thus in total, it takes time
+N2
+z                   }|                    {
+𝐶𝑡
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵𝑖,𝐵) (𝑈𝑖 )| +
+N3
+z                            }|                             {
+𝐶 (log 𝑘)
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖,𝐵𝑖 ) (𝑈𝑖 )| .
+Vertices in 𝑆𝑖 were also batch prepended, and this step takes
+time 𝑂 (|{ 𝑥 ∈ 𝑆𝑖 : ˆ𝑑 [𝑥] ∈ [ 𝐵′
+𝑖 , 𝐵𝑖 )}| log 𝑘). This operation takes
+non-zero time only if 𝐵′
+𝑖 < 𝐵𝑖, i.e., the 𝑖-th sub-routine is a partial
+execution. Thus in total this step takes time 𝐶 Í
+partial 𝑖 |𝑆𝑖 | log 𝑘 ≤
+(𝐶 |𝑈 | log 𝑘)/𝑘 ≤ 𝐶 |𝑈 |𝑡/𝑘.
+Therefore, the total running time on the level 𝑙 is
+𝐶 (𝑘 + 2𝑡/𝑘) (𝑙 + 1)|𝑈 | + N ,
+where N is the sum
+N =
+N1+N2
+z                                                                             }|                                                                              {
+𝐶 (𝑡 + (𝑙 − 1) log 𝑘)
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖 −1,𝐵𝑖 ) (𝑈𝑖 )| + 𝐶𝑡
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵𝑖,𝐵) (𝑈𝑖 )|
++
+N3
+z                            }|                             {
+𝐶 (log 𝑘)
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖,𝐵𝑖 ) (𝑈𝑖 )| .
+For N1 + N2, because∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖 −1,𝐵𝑖 ) (𝑈𝑖 )| +
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵𝑖,𝐵) (𝑈𝑖 )|
+=
+∑︁
+𝑖 ≥1
+|𝑁 +
+[𝐵′
+𝑖 −1,𝐵) (𝑈𝑖 )| ≤ | 𝑁 +
+[𝐵′
+0,𝐵) (𝑈 )| ,
+and 𝐵′
+0 ≥ min𝑥 ∈𝑆 𝑑 (𝑥), it is bounded by
+𝐶 (𝑡 + (𝑙 − 1) log 𝑘)| 𝑁 +
+[min𝑥 ∈𝑆 𝑑 (𝑥 ),𝐵) (𝑈 ).
+N3 is bounded by
+𝐶 (log 𝑘)| 𝑁 +
+[𝐵′
+0,𝐵) (𝑈 )| ≤ 𝐶 (log 𝑘)| 𝑁 +
+[min𝑥 ∈𝑆 𝑑 (𝑥 ),𝐵) (𝑈 )| .
+Therefore N ≤ 𝐶 (𝑡 + 𝑙 log 𝑘)| 𝑁 +
+[min𝑥 ∈𝑆 𝑑 (𝑥 ),𝐵) (𝑈 )| . □
+References
+[1] Richard Bellman. 1958. On a Routing Problem. Quart. Appl. Math. 16 (1958),
+87–90. doi:10.1090/qam/102435
+[2] Aaron Bernstein, Danupon Nanongkai, and Christian Wulff-Nilsen. 2022.
+Negative-Weight Single-Source Shortest Paths in Near-linear Time. In 2022 IEEE
+63rd Annual Symposium on Foundations of Computer Science (FOCS) . IEEE Com-
+puter Society, Los Alamitos, CA, USA, 600–611. doi:10.1109/FOCS54457.2022.
+00063
+[3] Manuel Blum, Robert W. Floyd, Vaughan Pratt, Ronald L. Rivest, and Robert E.
+Tarjan. 1973. Time bounds for selection. J. Comput. System Sci. 7, 4 (1973),
+448–461. doi:10.1016/S0022-0000(73)80033-9
+[4] Karl Bringmann, Alejandro Cassis, and Nick Fischer. 2023. Negative-Weight
+Single-Source Shortest Paths in Near-Linear Time: Now Faster! . In2023 IEEE 64th
+Annual Symposium on Foundations of Computer Science (FOCS) . IEEE Computer
+Society, Los Alamitos, CA, USA, 515–538. doi:10.1109/FOCS57990.2023.00038
+[5] Shiri Chechik, Haim Kaplan, Mikkel Thorup, Or Zamir, and Uri Zwick. 2016.
+Bottleneck Paths and Trees and Deterministic Graphical Games.. In STACS
+(LIPIcs, Vol. 47), Nicolas Ollinger and Heribert Vollmer (Eds.). Schloss Dagstuhl
+- Leibniz-Zentrum für Informatik, Wadern, Germany, 27:1–27:13. doi:10.4230/
+LIPIcs.STACS.2016.27
+[6] Li Chen, Rasmus Kyng, Yang P. Liu, Richard Peng, Maximilian Probst Gutenberg,
+and Sushant Sachdeva. 2022. Maximum Flow and Minimum-Cost Flow in Almost-
+Linear Time. In 2022 IEEE 63rd Annual Symposium on Foundations of Computer
+Science (FOCS). IEEE Computer Society, Los Alamitos, CA, USA, 612–623. doi:10.
+1109/FOCS54457.2022.00064
+[7] E. W. Dijkstra. 1959. A note on two problems in connexion with graphs. Numer.
+Math. 1 (1959), 269–271. doi:10.1007/BF01386390
+[8] James R. Driscoll, Harold N. Gabow, Ruth Shrairman, and Robert E. Tarjan. 1988.
+Relaxed Heaps: An Alternative to Fibonacci Heaps with Applications to Parallel
+Computation. Commun. ACM 31, 11 (Nov 1988), 1343–1354. doi:10.1145/50087.
+50096
+[9] Ran Duan, Kaifeng Lyu, Hongxun Wu, and Yuanhang Xie. 2018. Single-Source
+Bottleneck Path Algorithm Faster than Sorting for Sparse Graphs. CoRR
+abs/1808.10658 (2018), 15 pages. doi:10.48550/arXiv.1808.10658
+[10] R. Duan, J. Mao, X. Shu, and L. Yin. 2023. A Randomized Algorithm for Single-
+Source Shortest Path on Undirected Real-Weighted Graphs. In 2023 IEEE 64th
+Annual Symposium on Foundations of Computer Science (FOCS) . IEEE Computer
+Society, Los Alamitos, CA, USA, 484–492. doi:10.1109/FOCS57990.2023.00035
+[11] Jeremy T. Fineman. 2024. Single-Source Shortest Paths with Negative Real
+Weights in ˜𝑂 (𝑚𝑛8/9 ) Time. In Proceedings of the 56th Annual ACM Symposium
+on Theory of Computing (Vancouver, BC, Canada) (STOC 2024). Association for
+Computing Machinery, New York, NY, USA, 3–14. doi:10.1145/3618260.3649614
+[12] Greg N. Frederickson. 1983. Data Structures for On-Line Updating of Minimum
+Spanning Trees. In Proceedings of the Fifteenth Annual ACM Symposium on Theory
+of Computing (STOC ’83). Association for Computing Machinery, New York, NY,
+USA, 252–257. doi:10.1145/800061.808754
+[13] M. L. Fredman and R. E. Tarjan. 1987. Fibonacci Heaps and Their Uses in Improved
+Network Optimization Algorithms. JACM 34, 3 (1987), 596–615. doi:10.1145/
+28869.28874
+[14] Michael L. Fredman and Dan E. Willard. 1993. Surpassing the information
+theoretic bound with fusion trees. J. Comput. System Sci. 47, 3 (1993), 424–436.
+doi:10.1016/0022-0000(93)90040-4
+[15] Michael L. Fredman and Dan E. Willard. 1994. Trans-dichotomous algorithms for
+minimum spanning trees and shortest paths. J. Comput. System Sci. 48, 3 (1994),
+533–551. doi:10.1016/S0022-0000(05)80064-9
+[16] Harold N Gabow and Robert E Tarjan. 1988. Algorithms for two bottleneck
+optimization problems. Journal of Algorithms 9, 3 (1988), 411–417. doi:10.1016/
+0196-6774(88)90031-4
+[17] Leo J. Guibas and Robert Sedgewick. 1978. A dichromatic framework for balanced
+trees. In 19th Annual Symposium on Foundations of Computer Science (sfcs 1978) .
+IEEE Computer Society, Los Alamitos, CA, USA, 8–21. doi:10.1109/SFCS.1978.3
+[18] Bernhard Haeupler, Richard Hladik, Vaclav Rozhon, Robert E. Tarjan, and
+Jakub Tetek. 2024. Universal Optimality of Dijkstra Via Beyond-Worst-Case
+Heaps . In 2024 IEEE 65th Annual Symposium on Foundations of Computer
+Science (FOCS) . IEEE Computer Society, Los Alamitos, CA, USA, 2099–2130.
+doi:10.1109/FOCS61266.2024.00125
+[19] Torben Hagerup. 2000. Improved Shortest Paths on the WordRAM. In Automata,
+Languages and Programming, Ugo Montanari, José D. P. Rolim, and Emo Welzl
+(Eds.). Springer Berlin Heidelberg, Berlin, Heidelberg, 61–72. doi:10.1007/3-540-
+45022-X_7
+[20] Yufan Huang, Peter Jin, and Kent Quanrud. 2025. Faster single-source shortest
+paths with negative real weights via proper hop distance. InProceedings of the 2025
+Annual ACM-SIAM Symposium on Discrete Algorithms (SODA) . Society for Indus-
+trial and Applied Mathematics, USA, 5239–5244. doi:10.1137/1.9781611978322.178
+[21] David R. Karger, Philip N. Klein, and Robert E. Tarjan. 1995. A Randomized
+Linear-Time Algorithm to Find Minimum Spanning Trees. J. ACM 42, 2 (Mar
+1995), 321–328. doi:10.1145/201019.201022
+[22] Seth Pettie and Vijaya Ramachandran. 2005. A Shortest Path Algorithm for
+Real-Weighted Undirected Graphs. SIAM J. Comput. 34, 6 (2005), 1398–1431.
+doi:10.1137/S0097539702419650
+[23] Rajeev Raman. 1996. Priority Queues: Small, Monotone and Trans-Dichotomous.
+In Proceedings of the Fourth Annual European Symposium on Algorithms (ESA ’96) .
+Springer-Verlag, Berlin, Heidelberg, 121–137. doi:10.1007/3-540-61680-2_51
+[24] Rajeev Raman. 1997. Recent Results on the Single-Source Shortest Paths Problem.
+SIGACT News 28, 2 (Jun 1997), 81–87. doi:10.1145/261342.261352
+[25] Mikkel Thorup. 1999. Undirected Single-Source Shortest Paths with Positive
+Integer Weights in Linear Time. J. ACM 46, 3 (May 1999), 362–394. doi:10.1145/
+316542.316548
+[26] Mikkel Thorup. 2000. Floats, Integers, and Single Source Shortest Paths. J.
+Algorithms 35, 2 (May 2000), 189–201. doi:10.1006/jagm.2000.1080
+[27] Mikkel Thorup. 2000. On RAM Priority Queues. SIAM J. Comput. 30, 1 (2000),
+86–109. doi:10.1137/S0097539795288246
+[28] Mikkel Thorup. 2004. Integer priority queues with decrease key in constant time
+and the single source shortest paths problem. J. Comput. System Sci. 69, 3 (2004),
+330–353. doi:10.1016/j.jcss.2004.04.003 Special Issue on STOC 2003.
+[29] Virginia Vassilevska Williams. 2010. Nondecreasing Paths in a Weighted Graph
+or: How to Optimally Read a Train Schedule. ACM Trans. Algorithms 6, 4, Article
+70 (Sep 2010), 24 pages. doi:10.1145/1824777.1824790
+[30] Andrew Chi-Chih Yao. 1975. An 𝑂 ( |𝐸 | log log |𝑉 | ) algorithm for finding mini-
+mum spanning trees. Inform. Process. Lett. 4, 1 (1975), 21–23. doi:10.1016/0020-
+0190(75)90056-3
+Received 2024-11-04; accepted 2025-02-01
+44
+

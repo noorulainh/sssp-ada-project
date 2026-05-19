@@ -1,0 +1,4 @@
+dataset,nodes,edges,bmssp_ms,dijkstra_ms,runtime_ratio_bmssp_over_dijkstra,bmssp_heap_insert,bmssp_heap_extract,bmssp_heap_decrease,dijkstra_heap_insert,dijkstra_heap_extract,dijkstra_heap_decrease,max_abs_err
+Karate Club,34,156,0.6336400052532554,0.049439980648458004,12.816348164833235,51,35,0,34,34,0,0.0
+Davis Southern Women,32,178,0.5964999785646796,0.05526000168174505,10.794425631762717,42,33,0,32,32,3,0.0
+Les Miserables,77,508,1.1388000333681703,0.11437998618930578,9.956287557889608,131,80,0,77,77,0,0.0

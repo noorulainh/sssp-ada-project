@@ -1,0 +1,4 @@
+dataset,nodes_raw,edges_raw,nodes,edges,bmssp_ms,dijkstra_ms,runtime_ratio_bmssp_over_dijkstra,bmssp_heap_insert,bmssp_heap_extract,bmssp_heap_decrease,dijkstra_heap_insert,dijkstra_heap_extract,dijkstra_heap_decrease,max_abs_err
+wiki-Vote,7115,103689,1300,39456,23.022766651896138,5.400099985611935,4.26339636548178,131,35,0,1300,1300,463,0.0
+p2p-Gnutella08,6301,20777,2068,9313,11.495566655260822,5.567100015468895,2.064911106917233,53,40,0,2068,2068,57,0.0
+email-Eu-core,986,24929,803,24138,13.402399995053807,2.728733311717709,4.911582944914883,262,33,0,803,803,90,0.0
